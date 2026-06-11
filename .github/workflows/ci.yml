@@ -16,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+
       - name: Checkout Repository
         uses: actions/checkout@v4
 
@@ -31,22 +32,49 @@ jobs:
           php-version: '8.2'
           coverage: xdebug
 
+      # ==========================
+      # JAVA UNIT TEST
+      # ==========================
+
       - name: Compile Java Test
         working-directory: backend-java
-        run: javac -cp ".:lib/junit-platform-console-standalone-1.12.2.jar" TicketAppTest.java
+        run: |
+          javac -cp ".:lib/junit-platform-console-standalone-1.12.2.jar" TicketAppTest.java
 
       - name: Run JUnit Test
         working-directory: backend-java
-        run: java -jar lib/junit-platform-console-standalone-1.12.2.jar --class-path . --scan-class-path
+        run: |
+          java -jar lib/junit-platform-console-standalone-1.12.2.jar --class-path . --scan-class-path
 
-      - name: Install Composer
-        working-directory: frontend-php
-        run: composer install
+      # ==========================
+      # PHP UNIT TEST
+      # ==========================
 
-      - name: Run PHPUnit
+      - name: Install Composer Dependencies
         working-directory: frontend-php
-        run: ./vendor/bin/phpunit tests
+        run: |
+          composer install --no-interaction --prefer-dist
 
-      - name: Generate Coverage
+      - name: Run PHPUnit Tests
         working-directory: frontend-php
-        run: ./vendor/bin/phpunit --coverage-text
+        run: |
+          php vendor/bin/phpunit tests
+
+      # ==========================
+      # COVERAGE
+      # ==========================
+
+      - name: Generate Coverage Report
+        working-directory: frontend-php
+        run: |
+          php vendor/bin/phpunit --coverage-text
+
+      # ==========================
+      # ARTIFACT
+      # ==========================
+
+      - name: Upload Coverage Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: frontend-php/coverage
